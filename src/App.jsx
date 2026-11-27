@@ -979,6 +979,19 @@ function StarRating({ onSelect, selected }) {
 // 1) Speech Recognition, then 2) Microphone.
 // Android-style dialog (Material): card with left-aligned text and text
 // buttons sitting at the bottom-right — negative action on the left, positive on the right.
+// Error states for the demo panel outside the phone: each shows its message in
+// the chat banner. Server-side faults (403/500/502/503/504) share one message.
+const GENERIC_ERROR_TEXT = 'Sorry, something went wrong. Please try again.';
+const ERROR_STATES = [
+  { id: 'offline', title: 'No connection', sub: 'Network lost', text: 'No internet connection. Please check your network and try again.' },
+  { id: 'timeout', title: 'Timeout', sub: 'No response', text: 'AIVA is taking longer than expected to respond. Please try again.' },
+  { id: '400', title: '400', sub: 'Invalid request', text: "Sorry, I couldn't process that request. Please try again." },
+  { id: 'server', title: '403 / 500 / 502 / 503 / 504', sub: 'Server or credential issue', text: GENERIC_ERROR_TEXT },
+  { id: '429', title: '429', sub: 'Rate limit', text: "You're sending messages too quickly. Please wait a moment and try again." },
+  { id: '406', title: '406', sub: 'Refresh token invalid', text: 'Your session is no longer valid. Starting a new conversation.' },
+  { id: '410', title: '410', sub: 'Session expired after 30 min idle', text: 'Your conversation has timed out after 30 minutes of inactivity. Starting a new conversation.' },
+];
+
 const ANDROID_ACCENT = '#00796B';
 function AndroidDialog({ title, body, extra, negativeLabel, positiveLabel, onNegative, onPositive }) {
   return (
@@ -2013,6 +2026,8 @@ export default function AskAivaMockup() {
   const [redirectLoading, setRedirectLoading] = useState(false);
   const [awaitingStationFor, setAwaitingStationFor] = useState(null); // 'alternative' | 'bridging' | null
   const [showErrorBanner, setShowErrorBanner] = useState(false);
+  const [errorBannerText, setErrorBannerText] = useState(GENERIC_ERROR_TEXT);
+  const [errorStateId, setErrorStateId] = useState(null);
   const [awaitingOtherFeedback, setAwaitingOtherFeedback] = useState(false);
   const [awaitingOriginReply, setAwaitingOriginReply] = useState(false);
   const [pendingDestination, setPendingDestination] = useState('');
@@ -2845,7 +2860,7 @@ export default function AskAivaMockup() {
           >
             <AlertTriangle size={14} color="#D6335A" className="mt-0.5 shrink-0" />
             <p className="text-xs text-left flex-1" style={{ color: '#B0233F' }}>
-              Sorry, something went wrong. Please try again.
+              {errorBannerText}
             </p>
             <button
               onClick={() => setShowErrorBanner(false)}
@@ -3060,7 +3075,9 @@ export default function AskAivaMockup() {
         <DrawerMenu open={menuOpen} onClose={() => setMenuOpen(false)} onSelect={handleMenuSelect} />
       </div>
 
-      {/* Demo-only control, outside the phone/app UI. */}
+      {/* Demo-only controls, outside the phone/app UI: two columns —
+          scenario controls on the left, Edge Case on the right. */}
+      <div className="flex items-start gap-8">
       <div className="flex flex-col gap-3 select-none">
         <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Platform</p>
         <div className="flex rounded-lg overflow-hidden border" style={{ borderColor: '#E5E5EA' }} role="group" aria-label="Platform">
@@ -3139,19 +3156,42 @@ export default function AskAivaMockup() {
         <p className="text-xs text-gray-400 max-w-[220px] leading-relaxed">
           Applies when the user doesn&apos;t name a stop. A stop the user names (e.g. 67019) is always pinned.
         </p>
-        <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 mt-2">Edge Case</p>
-        <button
-          onClick={() => { setScreen('chat'); setShowErrorBanner(true); }}
-          className="text-left px-4 py-2.5 rounded-lg text-sm font-medium transition border"
-          style={
-            showErrorBanner
-              ? { backgroundColor: '#D6335A', color: '#fff', borderColor: '#D6335A' }
-              : { backgroundColor: '#fff', color: '#4B4B55', borderColor: '#E5E5EA' }
-          }
-        >
-          Unrecognized response / error
-          <span className="block text-xs font-normal opacity-80 mt-0.5">Shows the error banner — chat stays intact</span>
-        </button>
+      </div>
+
+      <div className="flex flex-col gap-3 select-none" style={{ minWidth: 200 }}>
+        {/* AIVA error states: pick a response code to see its banner message in the chat. */}
+        <div className="rounded-2xl p-4" style={{ backgroundColor: '#15151A', width: 300 }}>
+          <p style={{ margin: 0, fontSize: 18, fontWeight: 600, color: '#fff' }}>AIVA error states</p>
+          <p style={{ margin: '4px 0 0', fontSize: 12, lineHeight: '17px', color: '#A5A5B0' }}>
+            Pick a response code to see how its message appears on the chat screen.
+          </p>
+          <p style={{ margin: '14px 0 8px', fontSize: 11, letterSpacing: 1, color: '#A5A5B0', textTransform: 'uppercase', fontWeight: 600 }}>Response code</p>
+          <div className="flex flex-col gap-2">
+            {ERROR_STATES.map((e) => {
+              const active = showErrorBanner && errorStateId === e.id;
+              return (
+                <button
+                  key={e.id}
+                  onClick={() => { setScreen('chat'); setErrorStateId(e.id); setErrorBannerText(e.text); setShowErrorBanner(true); }}
+                  aria-pressed={active}
+                  className="text-left rounded-xl px-3.5 py-2.5 transition"
+                  style={active
+                    ? { backgroundColor: '#7B2382', border: '1px solid #7B2382' }
+                    : { backgroundColor: '#222229', border: '1px solid #33333D' }}
+                >
+                  <span className="block" style={{ fontSize: 14, fontWeight: 600, color: '#fff' }}>{e.title}</span>
+                  <span className="block" style={{ fontSize: 12, color: active ? '#E8D3EC' : '#A5A5B0', marginTop: 2 }}>{e.sub}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="rounded-xl mt-3 px-3.5 py-2.5" style={{ border: '1px solid #33333D', backgroundColor: '#1B1B21' }}>
+            <p style={{ margin: 0, fontSize: 12, lineHeight: '17px', color: '#A5A5B0' }}>
+              <span style={{ color: '#fff', fontWeight: 600 }}>Behaviour:</span> Banner. Server-side faults share one message. Ops is alerted for 403.
+            </p>
+          </div>
+        </div>
+      </div>
       </div>
     </div>
   );
