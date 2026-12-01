@@ -989,7 +989,7 @@ const ERROR_STATES = [
   { id: 'server', title: '403 / 500 / 502 / 503 / 504', sub: 'Server or credential issue', text: GENERIC_ERROR_TEXT },
   { id: '429', title: '429', sub: 'Rate limit', text: "You're sending messages too quickly. Please wait a moment and try again." },
   { id: '406', title: '406', sub: 'Refresh token invalid', text: 'Your session is no longer valid. Starting a new conversation.' },
-  { id: '410', title: '410', sub: 'Session expired after 30 min idle', text: 'Your conversation has timed out after 30 minutes of inactivity. Starting a new conversation.' },
+  { id: '410', title: '410', sub: 'Session expired after preset idle time at AIVA', text: 'Your conversation has timed out after 30 minutes of inactivity. Starting a new conversation.' },
 ];
 
 const ANDROID_ACCENT = '#00796B';
